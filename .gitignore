@@ -229,6 +229,9 @@ temp/
 *.blend1
 *.blend2
 Renders/
+# Сырые AVI-рендеры (3ds Max Export → No Compression) — сотни МБ, в git не кладём;
+# в репозиторий идёт сжатый H.264 .mp4 с тем же содержимым.
+*.avi
 *.aep.lock
 Adobe Premiere Pro Auto-Save/
 Adobe After Effects Auto-Save/
