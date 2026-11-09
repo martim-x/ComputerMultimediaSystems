@@ -1,0 +1,18 @@
+{
+    "name": "Lab8.Editor",
+    "rootNamespace": "Lab8.EditorTools",
+    "references": [
+        "Lab8.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
