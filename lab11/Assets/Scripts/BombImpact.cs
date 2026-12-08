@@ -1,0 +1,2 @@
+using UnityEngine;
+namespace Lab11 { public class BombImpact:MonoBehaviour { public AudioClip impact; void OnCollisionEnter(Collision c){if(c.collider is TerrainCollider || c.collider.GetComponent<TerrainCollider>()){if(impact)AudioSource.PlayClipAtPoint(impact,transform.position);Destroy(gameObject);}} } }
