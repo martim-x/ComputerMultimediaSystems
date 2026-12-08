@@ -107,15 +107,20 @@ namespace Lab8.EditorTools
 
             GameObject cube = Primitive(PrimitiveType.Cube, "ScaleCube", null,
                 new Vector3(0f, 1f, 0f), Vector3.one, Material("M_CubeRed"));
-            cube.AddComponent<ScriptScale>().growX = 1.2f;
-            cube.GetComponent<ScriptScale>().growY = 0.8f;
+            var scaleScript = cube.AddComponent<ScriptScale>();
+            scaleScript.growX = 1.2f;
+            scaleScript.growY = 0.8f;
             Rigidbody cubeBody = cube.AddComponent<Rigidbody>();
             cubeBody.useGravity = false; // галочка Gravity снята — объекты не падают
+            cubeBody.isKinematic = true; // масштаб меняется через transform, поэтому тело кинематическое
 
-            BuildPushSphere("PushSphere_PosX", new Vector3(2.3f, 1f, 0f));
-            BuildPushSphere("PushSphere_NegX", new Vector3(-2.3f, 1f, 0f));
-            BuildPushSphere("PushSphere_PosZ", new Vector3(0f, 1f, 2.3f));
-            BuildPushSphere("PushSphere_NegZ", new Vector3(0f, 1f, -2.3f));
+            scaleScript.pushers = new[]
+            {
+                BuildPushSphere("PushSphere_PosX", new Vector3(2.3f, 1f, 0f)),
+                BuildPushSphere("PushSphere_NegX", new Vector3(-2.3f, 1f, 0f)),
+                BuildPushSphere("PushSphere_PosZ", new Vector3(0f, 1f, 2.3f)),
+                BuildPushSphere("PushSphere_NegZ", new Vector3(0f, 1f, -2.3f))
+            };
 
             Label("Масштабирование\ntransform.localScale: X, затем Y\nрасширяющийся куб толкает сферы",
                 new Vector3(0f, 3.4f, -2.5f), camera);
@@ -123,7 +128,7 @@ namespace Lab8.EditorTools
             Save(scene, Lab8Paths.ScaleScene);
         }
 
-        private static void BuildPushSphere(string name, Vector3 position)
+        private static Rigidbody BuildPushSphere(string name, Vector3 position)
         {
             GameObject sphere = Primitive(PrimitiveType.Sphere, name, null,
                 position, new Vector3(0.8f, 0.8f, 0.8f), Material("M_SphereWhite"));
@@ -131,6 +136,7 @@ namespace Lab8.EditorTools
             body.useGravity = false;
             body.mass = 0.25f;
             body.linearDamping = 2f;
+            return body;
         }
 
         // ------------------------------------------------------------- сцена 4

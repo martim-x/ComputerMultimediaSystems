@@ -300,29 +300,51 @@ namespace Lab8.EditorTools
                     sphere == null ? "missing" : $"pos={sphere.transform.position}, useGravity={body.useGravity}");
             }
 
-            // физический прогон: расширяющийся куб раздвигает сферы
+            Check("scale", "Cube is kinematic (scale is driven via transform)",
+                cubeBody != null && cubeBody.isKinematic,
+                cubeBody == null ? "no Rigidbody" : $"isKinematic={cubeBody.isKinematic}");
+
+            Check("scale", "ScriptScale knows the four pushers",
+                script != null && script.pushers != null && script.pushers.Length == 4,
+                script == null ? "no ScriptScale" : $"pushers={(script.pushers == null ? 0 : script.pushers.Length)}");
+
+            // физический прогон в условиях Play: сферы спят, куб растёт с 1.0, как в Update()
             if (script != null && cubeBody != null)
             {
                 SimulationMode previous = Physics.simulationMode;
                 Physics.simulationMode = SimulationMode.Script;
                 try
                 {
+                    Vector3 originalScale = cube.transform.localScale;
                     Physics.SyncTransforms();
-                    cubeBody.WakeUp();
                     Vector3 cubeCenter = cube.transform.position;
                     var bodies = spheres.Select(s => new { Body = Find(s.Name).GetComponent<Rigidbody>(), s.Dir }).ToList();
                     var startDistances = bodies.Select(b => Vector3.Distance(b.Body.position, cubeCenter)).ToList();
 
-                    cube.transform.localScale = new Vector3(4.5f, 1f, 1f); // половина 2.25 > 1.9 (грань сферы)
-                    Physics.SyncTransforms();
-
-                    for (int step = 0; step < 90; step++)
+                    // в Play сферы успевают уснуть — именно это ломало толкание
+                    foreach (var entry in bodies)
                     {
-                        // повторяем ScriptScale.Update(): рост по X и Y
+                        entry.Body.Sleep();
+                    }
+
+                    cubeBody.Sleep();
+
+                    for (int step = 0; step < 300; step++)
+                    {
+                        // повторяем ScriptScale.Update(): рост по X и Y + пробуждение тел
                         Vector3 scale = cube.transform.localScale;
                         scale.x += script.growX * Dt;
                         scale.y += script.growY * Dt;
                         cube.transform.localScale = scale;
+                        foreach (var entry in bodies)
+                        {
+                            if (entry.Body.IsSleeping())
+                            {
+                                entry.Body.WakeUp();
+                            }
+                        }
+
+                        Physics.SyncTransforms();
                         Physics.Simulate(Dt);
                     }
 
@@ -341,7 +363,8 @@ namespace Lab8.EditorTools
                         detail += $" {bodies[i].Body.name}:+{travelled:F2}m";
                     }
 
-                    Check("scale", "Growing cube pushes X-side spheres outward (90 physics steps)", pushedX, detail);
+                    Check("scale", "Growing cube pushes sleeping X-spheres outward (300 steps from scale 1)", pushedX, detail);
+                    cube.transform.localScale = originalScale;
                 }
                 finally
                 {

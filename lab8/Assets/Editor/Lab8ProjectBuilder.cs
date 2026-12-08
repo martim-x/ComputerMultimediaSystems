@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Reflection;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -26,9 +27,63 @@ namespace Lab8.EditorTools
             Lab8SceneBuilder.BuildKeyMove();
             Lab8SceneBuilder.BuildConstants();
             ConfigureBuildSettings();
+            MarkMaterialsUpgraded();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("[Lab8] Сборка завершена: 5 сцен в Assets/Scenes (" + string.Join(", ", Lab8Paths.AllScenes) + ")");
+        }
+
+        /// <summary>
+        /// URP хранит в ProjectSettings/URPProjectSettings.asset номер применённых апгрейдов материалов.
+        /// Сцены и материалы у нас создаются в batch-режиме, где URP не успевает записать этот маркер,
+        /// и при первом открытии проекта Unity показывает диалог «материалы созданы в старой версии URP».
+        /// Ставим маркер в актуальное значение сами.
+        /// </summary>
+        private static void MarkMaterialsUpgraded()
+        {
+            // У UniversalProjectSettings нет публичного API: пишем через рефлексию и сразу сохраняем
+            // на диск, иначе маркер остаётся только в памяти редактора.
+            Type settingsType = Type.GetType(
+                "UnityEditor.Rendering.Universal.UniversalProjectSettings, Unity.RenderPipelines.Universal.Editor");
+            if (settingsType == null)
+            {
+                return;
+            }
+
+            PropertyInfo versionProperty = settingsType.GetProperty(
+                "materialVersionForUpgrade", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+            MethodInfo save = settingsType.GetMethod(
+                "Save", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+            if (versionProperty == null || save == null)
+            {
+                return;
+            }
+
+            int expected = UrpMaterialUpgraderCount();
+            int current = (int)(versionProperty.GetValue(null) ?? -1);
+            if (current == expected)
+            {
+                return;
+            }
+
+            versionProperty.SetValue(null, expected);
+            save.Invoke(null, null);
+            Debug.Log($"[Lab8] URP material version marker: {current} -> {expected}");
+        }
+
+        /// <summary>Число апгрейдов материалов в установленной версии URP (в URP 17.5 — 10).</summary>
+        private static int UrpMaterialUpgraderCount()
+        {
+            Type postprocessor = Type.GetType(
+                "UnityEditor.Rendering.Universal.MaterialPostprocessor, Unity.RenderPipelines.Universal.Editor");
+            FieldInfo field = postprocessor?.GetField(
+                "k_Upgraders", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+            if (field?.GetValue(null) is Array upgraders)
+            {
+                return upgraders.Length;
+            }
+
+            return 10;
         }
 
         [MenuItem("Lab8/Проверить проект", priority = 20)]
