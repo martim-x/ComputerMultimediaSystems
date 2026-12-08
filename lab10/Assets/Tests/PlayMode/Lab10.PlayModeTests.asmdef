@@ -1,0 +1,5 @@
+{
+    "name": "Lab10.PlayModeTests",
+    "rootNamespace": "Lab10.Tests",
+    "optionalUnityReferences": ["TestAssemblies"]
+}
