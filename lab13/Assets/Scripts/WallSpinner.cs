@@ -1,0 +1,2 @@
+using UnityEngine;
+namespace Lab11 { public class WallSpinner:MonoBehaviour { public Rigidbody wall; void OnTriggerStay(Collider c){if(c.GetComponentInParent<TankController>()&&wall)wall.MoveRotation(wall.rotation*Quaternion.Euler(0,45*Time.fixedDeltaTime,0));} } }
