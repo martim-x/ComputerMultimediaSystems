@@ -1,0 +1,2 @@
+using UnityEngine;
+namespace Lab11 { public class EdgeFlash:MonoBehaviour { public Light lamp; void OnTriggerEnter(Collider c){if(c.GetComponentInParent<TankController>()&&lamp)lamp.intensity=100;} void OnTriggerExit(Collider c){if(c.GetComponentInParent<TankController>()&&lamp)lamp.intensity=0;} } }
